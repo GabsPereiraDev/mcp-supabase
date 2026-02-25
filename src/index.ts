@@ -10,7 +10,23 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const supabaseService = new SupabaseService();
+let supabaseService: SupabaseService | null = null;
+function getSupabaseService(): SupabaseService {
+  if (!supabaseService) {
+    try {
+      supabaseService = new SupabaseService();
+    } catch (e) {
+      const msg =
+        e instanceof Error
+          ? e.message
+          : "Failed to initialize SupabaseService";
+      throw new Error(
+        `Supabase configuration error: ${msg}. Defina SUPABASE_URL e SUPABASE_KEY.`
+      );
+    }
+  }
+  return supabaseService;
+}
 
 const server = new Server(
   {
@@ -169,7 +185,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   try {
     switch (name) {
       case "list_tables": {
-        const tables = await supabaseService.listTables();
+        const svc = getSupabaseService();
+        const tables = await svc.listTables();
         return {
           content: [
             {
@@ -183,7 +200,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       case "get_schema": {
         const tableName = String(args?.tableName);
         if (!tableName) throw new Error("tableName is required");
-        const schema = await supabaseService.getTableSchema(tableName);
+        const svc = getSupabaseService();
+        const schema = await svc.getTableSchema(tableName);
         return {
           content: [
             {
@@ -202,7 +220,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         
         if (!tableName) throw new Error("tableName is required");
         
-        const data = await supabaseService.select(tableName, columns, filter, limit);
+        const svc = getSupabaseService();
+        const data = await svc.select(tableName, columns, filter, limit);
         return {
           content: [
             {
@@ -219,7 +238,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         
         if (!tableName || !data) throw new Error("tableName and data are required");
         
-        const result = await supabaseService.insert(tableName, data);
+        const svc = getSupabaseService();
+        const result = await svc.insert(tableName, data);
         return {
           content: [
             {
@@ -238,7 +258,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         
         if (!tableName || !id || !data) throw new Error("tableName, id, and data are required");
         
-        const result = await supabaseService.update(tableName, id, data, idColumn);
+        const svc = getSupabaseService();
+        const result = await svc.update(tableName, id, data, idColumn);
         return {
           content: [
             {
@@ -256,7 +277,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         
         if (!tableName || !id) throw new Error("tableName and id are required");
         
-        const result = await supabaseService.delete(tableName, id, idColumn);
+        const svc = getSupabaseService();
+        const result = await svc.delete(tableName, id, idColumn);
         return {
           content: [
             {
@@ -273,7 +295,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           
           if (!functionName) throw new Error("functionName is required");
           
-          const result = await supabaseService.runRpc(functionName, params);
+          const svc = getSupabaseService();
+          const result = await svc.runRpc(functionName, params);
           return {
               content: [
                   {
